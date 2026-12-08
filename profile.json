@@ -1,0 +1,63 @@
+{
+  "name": "Yana Lupker",
+  "username": "YanaLupker",
+  "tagline": "Software Engineering student who loves creating user-friendly applications.",
+  "about": "I'm a third-year ICT Software Engineering student at Avans University of Applied Sciences. I love creating applications that are useful, user-friendly, and secure. I have a special interest in cybersecurity. I'm also a creative person, so I enjoy designing websites on the side.",
+  "skills": {
+    "languages": [
+      "PHP",
+      "C#",
+      "JavaScript",
+      "TypeScript",
+      "Python",
+      "SQL"
+    ],
+    "frameworks": [
+      "Laravel",
+      "Vue.js",
+      ".NET",
+      "Tailwind CSS"
+    ],
+    "tools": [
+      "Docker",
+      "Git",
+      "GitHub",
+      "Figma"
+    ]
+  },
+  "projects": [
+    {
+      "name": "ImpactFlow",
+      "description": "An interactive platform visualizing the impact of hybrid learning environments.",
+      "tech": [
+        "Laravel",
+        "Vue.js",
+        "MySQL",
+        "TypeScript"
+      ],
+      "url": "https://impactflow.container.tilaa.cloud/"
+    },
+    {
+      "name": "TempleApp",
+      "description": "A C# terminal mini-game showcasing vertical slice architecture and clean, maintainable design patterns.",
+      "tech": [
+        "C#"
+      ],
+      "url": "https://github.com/YanaLupker/TempleAppGame"
+    },
+    {
+      "name": "Paint factory",
+      "description": "A browser-based color-mixing simulator where users combine ingredients, manage mixing machines and paint pots, and see local weather affect mixing times.",
+      "tech": [
+        "JavaScript"
+      ],
+      "url": "https://github.com/YanaLupker/JavaScript-Afronding"
+    }
+  ],
+  "socials": {
+    "github": "https://github.com/YanaLupker",
+    "linkedin": "https://www.linkedin.com/in/yana-lupker/",
+    "website": null,
+    "email": null
+  }
+}

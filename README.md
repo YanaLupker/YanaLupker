@@ -1,41 +1,31 @@
-<p align="center">
-<img src="assets/editorial-header.svg" alt="YOUR NAME — learning, building and growing" width="100%" />
-</p>
-<br />
-<img src="assets/section-1.svg" alt="About" width="100%" />
-Hello, I'm YANA.
-I'm a software development student who enjoys turning ideas into useful digital applications. I care about how software is structured, how it feels to use, and how secure it is.
-Currently exploring the space between frontend development, backend architecture, and UI/UX design and a special interest in cybersecurity.
-<br />
-<img src="assets/section-2.svg" alt="My Works" width="100%" />
-Selected projects
-A collection of things I’m building and projects I’ve completed.
-ImpactFlow
-<img src="assets/status-in-development.svg" alt="In development" width="166" />
-Making the impact of learning and innovation organisations in Brabant easier to explore.
-A platform that brings information together through maps, filtering, and clear visual storytelling. My work includes Vue and Laravel development, improving the application's architecture, and translating requirements into practical features.
-Vue 3 · Laravel · TypeScript · MySQL · Leaflet
-<!-- Copy
-<img src="assets/status-completed.svg" alt="Completed" width="130" />
-One-line project description.
-Describe what you built and what you learned.
-Technology · Technology
-View project
--->
-<br />
-<img src="assets/section-3.svg" alt="The Toolkit" width="100%" />
-Working with
-Languages
-Laravel · PHP · MySQL · Vue · TypeScript · JavaScript
-Infrastructure
-Git · GitHub · Docker
-<br />
-<img src="assets/section-4.svg" alt="Behind The Code" width="100%" />
-Still learning. Still building.
-<sub>A living contribution calendar with a little surprise. Animated messages are artistic, not activity data. View actual activity · Static version</sub>
-<br />
-<img src="assets/section-5.svg" alt="Say Hello" width="100%" />
-Good work starts with a conversation.
-GitHub   /   Portfolio   /   LinkedIn
-<br />
-<sub>© YANA LUPKER — Never stop creating.</sub>
+<!-- Generated from profile.json; edit that file instead. -->
+<div align="center">
+  <img src="/assets/header.svg" alt="Yana Lupker — Software Engineering student who loves creating user-friendly applications.; botanical wild rose illustration." width="1040" />
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+  <img src="/assets/about.svg" alt="About me: I&#x27;m a third-year ICT Software Engineering student at Avans University of Applied Sciences. I love creating applications that are useful, user-friendly, and secure. I have a special interest in cybersecurity. I&#x27;m also a creative person, so I enjoy designing websites on the side." width="1040" />
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+  <img src="/assets/stack.svg" alt="Tech stack. Languages: PHP, C#, JavaScript, TypeScript, Python, SQL. Frameworks: Laravel, Vue.js, .NET, Tailwind CSS. Tools: Docker, Git, GitHub, Figma" width="1040" />
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+</div>
+
+## Featured projects
+
+<div align="center">
+  <a href="https://impactflow.container.tilaa.cloud/"><img src="/assets/project-01.svg" alt="ImpactFlow — An interactive platform visualizing the impact of hybrid learning environments. Technologies: Laravel · Vue.js · MySQL · TypeScript" width="1040" /></a>
+  <a href="https://github.com/YanaLupker/TempleAppGame"><img src="/assets/project-02.svg" alt="TempleApp — A C# terminal mini-game showcasing vertical slice architecture and clean, maintainable design patterns. Technologies: C#" width="1040" /></a>
+  <a href="https://github.com/YanaLupker/JavaScript-Afronding"><img src="/assets/project-03.svg" alt="Paint factory — A browser-based color-mixing simulator where users combine ingredients, manage mixing machines and paint pots, and see local weather affect mixing times. Technologies: JavaScript" width="1040" /></a>
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+  <img src="/assets/stats.svg" alt="GitHub statistics: commits, pull requests, issues and top languages." width="1040" />
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+  <img src="/assets/contributions.svg" alt="GitHub contribution calendar with a hidden smiley face and Found me caption." width="1040" />
+  <img src="/assets/sprig.svg" alt="Botanical sprig divider" width="1040" />
+</div>
+
+## Contact &amp; social links
+
+<div align="center">
+  <a href="https://github.com/YanaLupker"><img src="/assets/github.svg" alt="Github" width="180" /></a>
+  <a href="https://www.linkedin.com/in/yana-lupker/"><img src="/assets/linkedin.svg" alt="Linkedin" width="180" /></a>
+  <img src="/assets/website.svg" alt="Website · Soon…" width="180" />
+  <img src="/assets/email.svg" alt="[EMAIL]" width="180" />
+</div>
