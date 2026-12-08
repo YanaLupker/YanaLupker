@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Generate public-profile SVGs using only Python's standard library."""
-import argparse, datetime as dt, json, os, urllib.request
+import argparse, datetime as dt, json, os, urllib.request, urllib.error, sys
 from pathlib import Path
 from html import escape
-from collections import Counter
 ROOT=Path(__file__).resolve().parents[1]; ASSETS=ROOT/'assets'
 PAPER='#faf5ef'; GREEN='#2d4a2d'; MID='#3d5c3d'; GOLD='#8b6914'; CRIMSON='#6b3a3a'; SPROUT='#308323'
 FONT="'Cormorant Garamond', 'EB Garamond', Georgia, serif"
@@ -24,29 +23,42 @@ def save(name,content):
         folder=ASSETS/theme; folder.mkdir(parents=True,exist_ok=True)
         (folder/name).write_text(value,encoding='utf-8')
 def box(x,y,w,h,r=8): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="none" stroke="{GREEN}" stroke-opacity=".3"/>'
-def query(q,variables):
-    token=os.environ.get('PROFILE_TOKEN');
-    if not token: raise SystemExit('Set PROFILE_TOKEN to a GitHub personal access token.')
-    req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':q,'variables':variables}).encode(),headers={'Authorization':f'Bearer {token}','Content-Type':'application/json','User-Agent':'botanical-profile'})
-    with urllib.request.urlopen(req,timeout=45) as response: result=json.load(response)
-    if result.get('errors'): raise RuntimeError('GraphQL query failed: '+str(result['errors']))
-    return result['data']['user']
-ACTIVITY='''query($login:String!){user(login:$login){contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}}}}}'''
-REPOS='''query($login:String!,$cursor:String){user(login:$login){repositories(first:100,after:$cursor,privacy:PUBLIC,isFork:false,ownerAffiliations:[OWNER]){pageInfo{hasNextPage endCursor} nodes{name languages(first:100,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}}}'''
+ACTIVITY = """query($login:String!){user(login:$login){login contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}}}}}"""
 def fetch(login):
-    activity=query(ACTIVITY,{'login':login})['contributionsCollection']; sizes=Counter(); cursor=None
-    while True:
-        repos=query(REPOS,{'login':login,'cursor':cursor})['repositories']
-        for repo in repos['nodes']:
-            for edge in repo['languages']['edges']: sizes[edge['node']['name']]+=edge['size']
-        if not repos['pageInfo']['hasNextPage']: break
-        cursor=repos['pageInfo']['endCursor']
-    return activity,sizes
+    token=os.environ.get('PROFILE_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    if not token:
+        raise RuntimeError('No GitHub token available. Use the built-in Actions token or set PROFILE_TOKEN locally.')
+    req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':ACTIVITY,'variables':{'login':login}}).encode(),headers={'Authorization':f'Bearer {token}','Content-Type':'application/json','User-Agent':'botanical-profile'})
+    try:
+        with urllib.request.urlopen(req,timeout=45) as response:
+            result=json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f'GitHub API HTTP {exc.code}. Check token validity, permissions and rate limits.') from None
+    if result.get('errors'):
+        raise RuntimeError('GraphQL: '+'; '.join(e.get('message','Unknown error') for e in result['errors']))
+    user=result.get('data',{}).get('user')
+    if not user or user['login'].lower()!=login.lower():
+        raise RuntimeError(f'GitHub user {login} was not returned by the API.')
+    activity=user['contributionsCollection']
+    validate(activity)
+    return activity
+
+def validate(activity):
+    cal=activity['contributionCalendar']; weeks=cal['weeks']; seen=set(); total=0
+    if not 1<=len(weeks)<=54: raise ValueError('Unexpected calendar width')
+    for week in weeks:
+        for day in week['contributionDays']:
+            date=dt.date.fromisoformat(day['date']); count=day['contributionCount']
+            if date in seen or day['weekday']!=(date.weekday()+1)%7 or not isinstance(count,int) or count<0 or day['contributionLevel'] not in LEVELS:
+                raise ValueError('Invalid or duplicate calendar day')
+            seen.add(date); total+=count
+    if not seen or total!=cal['totalContributions']:
+        raise ValueError(f'Calendar day counts do not match reported total ({total} vs {cal["totalContributions"]})')
+    return total
 LEVELS={'NONE':'#e9e5d8','FIRST_QUARTILE':'#c6d0b4','SECOND_QUARTILE':'#97ae85','THIRD_QUARTILE':'#64845c','FOURTH_QUARTILE':GREEN}
-FACE=['001111100','010000010','100000001','101000101','100000001','101000101','100111001','010000010','001111100']
 # Seven rows, like the source calendar; the face is centered in the same grid.
 FACE=['001111100','010000010','101000101','100000001','101000101','010111010','001111100']
-def contribution(activity):
+def contribution(activity, snapshot_date=None):
     pending=activity is None
     if pending:
         # An empty preview is NOT a report of actual zero contributions.
@@ -55,13 +67,13 @@ def contribution(activity):
         weeks=[{'contributionDays':[{'date':(start+dt.timedelta(days=c*7+r)).isoformat(),'weekday':r,'contributionCount':0,'contributionLevel':'NONE'} for r in range(7)]} for c in range(53)]
         activity={'contributionCalendar':{'weeks':weeks,'totalContributions':0}}
     cal=activity['contributionCalendar']; weeks=cal['weeks']; n=len(weeks); step=17; x0=(1040-n*step)/2; y0=87; today=dt.datetime.now(dt.timezone.utc).date().isoformat()
-    status='Preview · awaiting GitHub data' if pending else f"{cal['totalContributions']:,} contributions · past year"
-    body=label(32,34,'PL. VI · CONTRIBUTIONS')+text(1008,34,status,16,'text-anchor="end"')
+    status='Preview · awaiting GitHub data' if pending else f"{cal['totalContributions']:,} contributions · {'public snapshot '+snapshot_date if snapshot_date else 'past year'}"
+    body=label(32,34,'PL. V · CONTRIBUTIONS')+text(1008,34,status,16,'text-anchor="end"')
     body+='<g class="calendar">'; last_month=None
     for col,week in enumerate(weeks):
         days=week['contributionDays']; month=days[0]['date'][5:7] if days else None
         if not pending and month and month!=last_month:
-            body+=text(x0+col*step,73,dt.date(2000,int(month),1).strftime('%b'),12); last_month=month
+            body+=text(x0+col*step,73,dt.date(2000,int(month),1).strftime('%b'),12,'class="legend"'); last_month=month
         for day in days:
             row=day['weekday']; x=x0+col*step; y=y0+row*step; fill=SPROUT if day['date']==today and day['contributionCount'] else LEVELS[day['contributionLevel']]; wave=col%10
             body+=f'<rect class="tile w{wave}" x="{x}" y="{y}" width="13" height="13" rx="1" fill="{fill}"><title>{escape("Preview tile — no data" if pending else day["date"]+": "+str(day["contributionCount"])+" contributions")}</title></rect>'
@@ -79,21 +91,25 @@ def contribution(activity):
         a=40+i*.55; b=a+5; style+=f'.w{i}{{animation:wave{i} 20s infinite;}} @keyframes wave{i}{{0%,{a}%{{opacity:1}} {b}%,{84+i*.5}%{{opacity:0}} {91+i*.5}%,100%{{opacity:1}}}}'
     style+='@media (prefers-reduced-motion: reduce){.tile,.legend,.face{animation:none!important}.tile,.legend{opacity:1}.face{opacity:0}}'
     return svg(1040,270,body,style)
-def stats(activity,sizes):
-    body=label(32,34,'PL. V · GITHUB STATS')+box(32,56,976,270)
-    if activity is None: return svg(1040,350,body+text(64,110,'Awaiting the first GitHub Actions run.',26)+text(64,150,'Commit, pull request, issue and language data will appear here.',16))
-    body+=text(64,92,'Activity · past year',26)+text(520,92,'Top languages · public repositories',24)
-    for i,(key,name) in enumerate([('totalCommitContributions','Commits'),('totalPullRequestContributions','Pull requests'),('totalIssueContributions','Issues')]):
-        body+=text(64,140+i*65,name,17)+text(450,140+i*65,f'{activity[key]:,}',26,'text-anchor="end"')
-    total=sum(sizes.values()); top=sizes.most_common(5)
-    if not total: body+=text(520,140,'No language data available.',16)
-    for i,(name,count) in enumerate(top):
-        pct=count/total*100; y=128+i*38; body+=text(520,y,name,16)+text(976,y,f'{pct:.1f}%',15,'text-anchor="end"')+f'<rect x="520" y="{y+8}" width="456" height="4" rx="2" fill="{GREEN}" opacity=".1"/><rect x="520" y="{y+8}" width="{456*pct/100:.2f}" height="4" rx="2" fill="{MID}"/>'
-    return svg(1040,350,body)
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--username',default='YanaLupker'); p.add_argument('--placeholder',action='store_true'); a=p.parse_args(); ASSETS.mkdir(exist_ok=True)
-    activity,sizes=(None,Counter()) if a.placeholder else fetch(a.username)
-    # Build both before writing, so API errors never overwrite existing assets.
-    outputs={'contributions.svg':contribution(activity),'stats.svg':stats(activity,sizes)}
-    for name,value in outputs.items(): save(name,value)
-if __name__=='__main__': main()
+    p=argparse.ArgumentParser(); p.add_argument('--username',default=None); p.add_argument('--placeholder',action='store_true'); p.add_argument('--snapshot',type=Path); a=p.parse_args()
+    login=a.username or json.loads((ROOT/'profile.json').read_text(encoding='utf-8'))['username']
+    if a.placeholder and a.snapshot: p.error('Choose only one of --placeholder and --snapshot')
+    snapshot_date=None
+    try:
+        if a.snapshot:
+            data=json.loads(a.snapshot.read_text(encoding='utf-8'))
+            if data['username'].lower()!=login.lower(): raise ValueError('Snapshot username mismatch')
+            activity=data['activity']; snapshot_date=data['as_of']; validate(activity)
+        elif a.placeholder: activity=None
+        else: activity=fetch(login)
+        content=contribution(activity,snapshot_date)
+        save('contributions.svg',content)
+        if activity is not None:
+            print(f'Calendar for {login}: {activity["contributionCalendar"]["totalContributions"]} contributions; {len(activity["contributionCalendar"]["weeks"])} weeks. Generated both themes.')
+        else: print('Generated labelled empty preview (not live data).')
+    except (RuntimeError, ValueError, KeyError, OSError) as exc:
+        print(f'::error::Contribution update failed: {exc}',file=sys.stderr)
+        return 1
+    return 0
+if __name__=='__main__': sys.exit(main())

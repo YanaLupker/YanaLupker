@@ -14,10 +14,21 @@ def safe_url(value):
     if u.scheme not in ('https','http') or not u.netloc: raise ValueError(f'Invalid web URL: {value}')
     return value
 def img(file,alt,width=1040,url=None):
+    # GitHub hides the anchor based on its href suffix, not just the image src.
+    # If a project URL already has a meaningful fragment, use a single picture
+    # to avoid overwriting the destination fragment.
+    a=escape(alt,quote=True)
+    if url and urlsplit(url).fragment:
+        return (f'<a href="{escape(url,quote=True)}"><picture>'
+                f'<source media="(prefers-color-scheme: dark)" srcset="./assets/dark/{file}" />'
+                f'<img src="./assets/light/{file}" alt="{a}" width="{width}" />'
+                '</picture></a>')
     images=[]
     for theme in ('dark','light'):
-        a=f'<img src="./assets/{theme}/{file}#gh-{theme}-mode-only" alt="{escape(alt,quote=True)}" width="{width}" />'
-        images.append(f'<a href="{escape(url,quote=True)}">{a}</a>' if url else a)
+        suffix=f'#gh-{theme}-mode-only'
+        src=f'./assets/{theme}/{file}{suffix}'
+        href=escape((url+suffix) if url else src,quote=True)
+        images.append(f'<a href="{href}"><img src="{src}" alt="{a}" width="{width}" /></a>')
     return '  '+''.join(images)
 
 # Original pen drawing of a stylized wild rose; no filled botanical shapes.
@@ -54,7 +65,7 @@ for category in ('languages','frameworks','tools'):
     y+=53
 save('stack.svg',svg(1040,y+10,body))
 div=img('sprig.svg','Botanical sprig divider')
-readme=['<!-- Generated from profile.json; edit that file instead. -->','<div align="center">',img('header.svg',name+' — '+tagline+'; botanical wild rose illustration.'),div,img('about.svg','About me: '+intro),div,img('stack.svg','Tech stack. '+'. '.join(k.title()+': '+', '.join(v) for k,v in p['skills'].items())),div,'</div>','','## Selected works','','<div align="center">']
+readme=['<!-- Generated from profile.json; edit that file instead. -->','<div align="center">',img('header.svg',name+' — '+tagline+'; botanical wild rose illustration.'),div,img('about.svg','About me: '+intro),div,img('stack.svg','Tech stack. '+'. '.join(k.title()+': '+', '.join(v) for k,v in p['skills'].items())),div,'</div>','','## Projects','','<div align="center">']
 for i,project in enumerate(p['projects'],1):
     filename=f'project-{i:02d}.svg'; name=project['name']; desc=project['description']; tech=' · '.join(project['tech']); url=safe_url(project.get('url'))
     title_lines=wrap(name,46); desc_lines=wrap(desc,90); tech_lines=wrap(tech,82); dy=79+38*(len(title_lines)-1)+34; ty=dy+25*len(desc_lines)+22; h=max(170,ty+24*len(tech_lines)+18)
@@ -63,7 +74,7 @@ for i,project in enumerate(p['projects'],1):
     save(filename,svg(1040,h,body)); readme.append(img(filename,name+' — '+desc+' Technologies: '+tech,1040,url))
 for f in ASSETS.glob('*/project-*.svg'):
     if f.name not in {f'project-{i:02d}.svg' for i in range(1,len(p['projects'])+1)}: f.unlink()
-readme += [div,img('stats.svg','GitHub statistics: commits, pull requests, issues and top languages.'),div,img('contributions.svg','GitHub contribution calendar with a hidden smiley face and Found me caption.'),div,'</div>','','## Contact &amp; social links','','<div align="center">']
+readme += [div,img('contributions.svg','GitHub contribution calendar with a hidden smiley face and Found me caption.'),div,'</div>','','## Contact &amp; social links','','<div align="center">']
 for slug in ('github','linkedin','website','email'):
     value=p['socials'].get(slug); name=slug.title() if value else ('Website · Soon…' if slug=='website' else '[EMAIL]' if slug=='email' else slug.title()+' · Soon…')
     if slug=='email' and value:
@@ -72,4 +83,7 @@ for slug in ('github','linkedin','website','email'):
     else: url=safe_url(value)
     body=f'<rect x="4" y="4" width="222" height="44" rx="6" fill="#435b49" stroke="{GOLD}" stroke-opacity=".6"/><text x="115" y="31" text-anchor="middle" font-size="13" font-weight="600" letter-spacing="2" style="fill:{PAPER}">{escape(name.upper())}</text>'
     save(slug+'.svg',svg(230,52,body)); readme.append(img(slug+'.svg',name,180,url))
+# Remove retired stats assets from current and previous layouts.
+for old in ASSETS.glob('*/stats.svg'): old.unlink()
+if (ASSETS/'stats.svg').exists(): (ASSETS/'stats.svg').unlink()
 readme+=['</div>','']; (ROOT/'README.md').write_text('\n'.join(readme),encoding='utf-8')
