@@ -14,8 +14,12 @@ def safe_url(value):
     if u.scheme not in ('https','http') or not u.netloc: raise ValueError(f'Invalid web URL: {value}')
     return value
 def img(file,alt,width=1040,url=None):
-    a=f'<img src="/assets/{file}" alt="{escape(alt,quote=True)}" width="{width}" />'
-    return f'  <a href="{escape(url,quote=True)}">{a}</a>' if url else '  '+a
+    images=[]
+    for theme in ('dark','light'):
+        a=f'<img src="./assets/{theme}/{file}#gh-{theme}-mode-only" alt="{escape(alt,quote=True)}" width="{width}" />'
+        images.append(f'<a href="{escape(url,quote=True)}">{a}</a>' if url else a)
+    return '  '+''.join(images)
+
 # Original pen drawing of a stylized wild rose; no filled botanical shapes.
 plant='''<g fill="none" stroke="#2d4a2d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
 <path d="M158 264 C144 222 173 173 153 126 S154 77 163 48 M153 183 Q118 145 77 130 M157 153 Q191 119 229 108 M150 221 Q186 197 221 190"/>
@@ -25,18 +29,21 @@ plant='''<g fill="none" stroke="#2d4a2d" stroke-width="1" stroke-linecap="round"
 </g>'''
 
 name=p['name']; tagline=p['tagline']; intro=p['about']
-name_size=min(52, int(1100/max(1,len(name))))
-name_size=max(18,name_size)
-tag_lines=wrap(tagline,48); hh=max(358,240+32*len(tag_lines))
-header=box(16,16,1008,hh-32)+f'<g transform="translate(32 24)">{plant}</g>'+text(194,310,'Rosa canina · Plate XII',14,'font-style="italic" text-anchor="middle"')+label(352,89,'PL. I · PORTFOLIO')+text(350,150,name,name_size,'font-weight="600" letter-spacing="2"')+lines(352,197,tagline,48,23,32)+f'<path d="M352 {hh-48} H950" stroke="{GOLD}" stroke-opacity=".5"/>'
+name_size=max(18,min(68,int(1550/max(1,len(name)))))
+tag_lines=wrap(tagline,55); hh=max(300,190+30*len(tag_lines))
+header=(label(32,65,'PL. I · PORTFOLIO')+text(30,139,name,name_size,'font-weight="400" letter-spacing="1"')
+        +''.join(text(32,185+i*29,line,23,f'font-style="italic" style="fill:{MID}"') for i,line in enumerate(tag_lines))
+        +f'<g transform="translate(740 4) scale(.91)">{plant}</g>'
+        +text(884,278,'Rosa canina · Plate XII',13,'font-style="italic" text-anchor="middle"')
+        +f'<path d="M32 {hh-22} H700" stroke="{GOLD}" stroke-opacity=".4"/>')
 save('header.svg',svg(1040,hh,header))
 sprig=f'<g stroke="{GREEN}" fill="none" stroke-width="1"><path opacity=".3" d="M32 32 H493 M547 32 H1008"/><path d="M500 38 Q520 30 540 25 M520 31 Q501 8 494 21 Q505 35 520 31 M520 31 Q535 10 547 16 Q539 31 520 31"/><path stroke="{MID}" d="M520 31 L499 21 M520 31 L542 18"/></g>'
 save('sprig.svg',svg(1040,64,sprig))
 
-body=label(32,36,'PL. II · ABOUT ME')+text(32,84,'About me',34,'font-weight="600"')+lines(32,130,intro,85,20,36)
-save('about.svg',svg(1040,max(270,150+36*len(wrap(intro,85))),body))
-body=label(32,36,'PL. III · TECH STACK')+text(32,80,'Tech stack',34,'font-weight="600"')
-y=112
+body=label(32,36,'PL. II · ABOUT ME')+lines(32,78,intro,94,22,32)
+save('about.svg',svg(1040,max(120,76+32*len(wrap(intro,94))),body))
+body=label(32,36,'PL. III · IN CODE')
+y=57
 for category in ('languages','frameworks','tools'):
     body+=label(32,y+24,category.upper()); x=220
     for item in p['skills'][category]:
@@ -44,17 +51,17 @@ for category in ('languages','frameworks','tools'):
         if w>788: raise ValueError('Skill label is too long')
         if x+w>1008: x=220; y+=50
         body+=box(x,y,w,38,6)+text(x+w/2,y+25,item,17,'text-anchor="middle"'); x+=w+12
-    y+=68
+    y+=53
 save('stack.svg',svg(1040,y+10,body))
 div=img('sprig.svg','Botanical sprig divider')
-readme=['<!-- Generated from profile.json; edit that file instead. -->','<div align="center">',img('header.svg',name+' — '+tagline+'; botanical wild rose illustration.'),div,img('about.svg','About me: '+intro),div,img('stack.svg','Tech stack. '+'. '.join(k.title()+': '+', '.join(v) for k,v in p['skills'].items())),div,'</div>','','## Featured projects','','<div align="center">']
+readme=['<!-- Generated from profile.json; edit that file instead. -->','<div align="center">',img('header.svg',name+' — '+tagline+'; botanical wild rose illustration.'),div,img('about.svg','About me: '+intro),div,img('stack.svg','Tech stack. '+'. '.join(k.title()+': '+', '.join(v) for k,v in p['skills'].items())),div,'</div>','','## Selected works','','<div align="center">']
 for i,project in enumerate(p['projects'],1):
     filename=f'project-{i:02d}.svg'; name=project['name']; desc=project['description']; tech=' · '.join(project['tech']); url=safe_url(project.get('url'))
-    title_lines=wrap(name,46); desc_lines=wrap(desc,90); tech_lines=wrap(tech,82); dy=79+38*(len(title_lines)-1)+34; ty=dy+25*len(desc_lines)+22; h=max(208,ty+24*len(tech_lines)+30)
-    body=box(16,10,1008,h-20)+label(48,38,f'PL. IV · {i:02d}')+''.join(text(48,79+j*38,l,34,'font-weight="600" letter-spacing="1.36"') for j,l in enumerate(title_lines))+lines(48,dy,desc,90,18,25)+lines(48,ty,tech,82,15,24)
+    title_lines=wrap(name,46); desc_lines=wrap(desc,90); tech_lines=wrap(tech,82); dy=79+38*(len(title_lines)-1)+34; ty=dy+25*len(desc_lines)+22; h=max(170,ty+24*len(tech_lines)+18)
+    body=box(16,10,1008,h-20)+label(48,38,f'PL. IV · {i:02d}')+''.join(text(48,79+j*38,l,30,'font-weight="400" letter-spacing=".7"') for j,l in enumerate(title_lines))+lines(48,dy,desc,90,18,25)+lines(48,ty,tech,82,15,24)
     if url: body+=text(990,h-22,'View project',16,'text-anchor="end" font-style="italic"')
     save(filename,svg(1040,h,body)); readme.append(img(filename,name+' — '+desc+' Technologies: '+tech,1040,url))
-for f in ASSETS.glob('project-*.svg'):
+for f in ASSETS.glob('*/project-*.svg'):
     if f.name not in {f'project-{i:02d}.svg' for i in range(1,len(p['projects'])+1)}: f.unlink()
 readme += [div,img('stats.svg','GitHub statistics: commits, pull requests, issues and top languages.'),div,img('contributions.svg','GitHub contribution calendar with a hidden smiley face and Found me caption.'),div,'</div>','','## Contact &amp; social links','','<div align="center">']
 for slug in ('github','linkedin','website','email'):
@@ -63,6 +70,6 @@ for slug in ('github','linkedin','website','email'):
         if '@' not in value or any(c.isspace() for c in value): raise ValueError('Email must be a plain email address')
         url='mailto:'+value
     else: url=safe_url(value)
-    body=f'<rect x="4" y="4" width="222" height="44" rx="6" fill="{GREEN}" stroke="{GOLD}" stroke-opacity=".4"/><text x="115" y="31" text-anchor="middle" font-size="13" font-weight="600" letter-spacing="2" style="fill:{PAPER}">{escape(name.upper())}</text>'
+    body=f'<rect x="4" y="4" width="222" height="44" rx="6" fill="#435b49" stroke="{GOLD}" stroke-opacity=".6"/><text x="115" y="31" text-anchor="middle" font-size="13" font-weight="600" letter-spacing="2" style="fill:{PAPER}">{escape(name.upper())}</text>'
     save(slug+'.svg',svg(230,52,body)); readme.append(img(slug+'.svg',name,180,url))
 readme+=['</div>','']; (ROOT/'README.md').write_text('\n'.join(readme),encoding='utf-8')
