@@ -86,4 +86,35 @@ for slug in ('github','linkedin','website','email'):
 # Remove retired stats assets from current and previous layouts.
 for old in ASSETS.glob('*/stats.svg'): old.unlink()
 if (ASSETS/'stats.svg').exists(): (ASSETS/'stats.svg').unlink()
-readme+=['</div>','']; (ROOT/'README.md').write_text('\n'.join(readme),encoding='utf-8')
+from hashlib import sha256
+
+readme += ['</div>', '']
+content = '\n'.join(readme)
+
+for theme in ('dark', 'light'):
+    folder = ASSETS / theme
+    rendered = folder / 'rendered'
+    rendered.mkdir(exist_ok=True)
+
+    for old in rendered.glob('*.svg'):
+        old.unlink()
+
+    for asset in folder.glob('*.svg'):
+        if asset.name == 'contributions.svg':
+            continue
+
+        data = asset.read_bytes()
+        version = sha256(data).hexdigest()[:12]
+
+        filename = f'{asset.stem}-{version}.svg'
+        (rendered / filename).write_bytes(data)
+
+        content = content.replace(
+            f'./assets/{theme}/{asset.name}',
+            f'./assets/{theme}/rendered/{filename}'
+        )
+
+(ROOT / 'README.md').write_text(
+    content,
+    encoding='utf-8'
+)
